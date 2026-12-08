@@ -1,0 +1,23 @@
+{
+  "skarvik": {"name": "Fischerdorf Skarvik", "strength": 4, "time": 180,
+              "loot": {"nahrung": 90, "holz": 30},
+              "desc": "Arme Leute, fette Ziegen. Leichte Beute, wenig Ruhm.",
+              "win": "Skarvik wehrt sich mit Rudern und Flüchen. Ihr kommt mit Ziegen zurück, die Flüche bleiben dort.",
+              "lose": "Die Fischer von Skarvik waren mehr, als die Ziegen vermuten ließen. Ihr rudert mit leeren Händen heim."},
+  "draugr":  {"name": "Draugr-Hügel", "strength": 8, "time": 300,
+              "loot": {"glaube": 50, "stein": 50},
+              "desc": "Die Toten bewachen ihr Gold. Sie sind schlecht gelaunt, aber langsam.",
+              "win": "Die Draugr sterben ein zweites Mal. Diesmal gründlicher. Ihre Grabsteine machen sich gut in eurer Mauer.",
+              "lose": "Die Toten waren weniger langsam als erhofft. Wer zurückkommt, redet nicht darüber."},
+  "sund":    {"name": "Händlerlager am Sund", "strength": 12, "time": 420,
+              "loot": {"holz": 120, "stein": 80, "nahrung": 60},
+              "desc": "Händler mit bezahlten Wachen. Die Wachen wurden im Voraus bezahlt, das ist das Problem.",
+              "win": "Die Händler bieten erst Rabatt, dann alles. Ihr nehmt alles.",
+              "lose": "Die Wachen waren ihr Silber wert. Eure Männer rudern heim und zählen ihre Zähne."},
+  "ulfr":    {"name": "Ulfrs Vorposten", "strength": 20, "time": 600,
+              "loot": {"holz": 150, "stein": 150, "glaube": 80},
+              "desc": "Ein Vorposten des Verräters. Wenn ihr gewinnt, weiß Ulfr, dass ihr noch lebt.",
+              "flag": "vorposten",
+              "win": "Der Vorposten brennt. Ihr findet Ulfrs Banner und lasst es zurück, damit er weiß, wer hier war. Seine Angriffe werden härter.",
+              "lose": "Ulfrs Männer sind gut ausgebildet. Besser als eure. Noch."}
+}

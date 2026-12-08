@@ -5,7 +5,7 @@ extends CanvasLayer
 
 signal mode_changed(mode: String)   ## "" = nichts gewählt, sonst Gebäudetyp oder "scout"
 
-const BUILD_ORDER := ["hut", "farm", "fish", "wood", "quarry", "temple", "hall"]
+const BUILD_ORDER := ["hut", "farm", "fish", "wood", "quarry", "temple", "hall", "barracks", "harbor", "tower"]
 
 var mode := ""
 var selected := -1
@@ -27,6 +27,13 @@ var _saga_box: VBoxContainer
 var _saga_key := ""
 var _origin_panel: PanelContainer
 var _female := false
+var _war_button: Button
+var _war_panel: PanelContainer
+var _war_head: Label
+var _war_raid: Label
+var _war_def: Label
+var _recruit: Array[Button] = []
+var _targets: Dictionary = {}
 var _root: Control
 var _bottom: PanelContainer
 
@@ -78,6 +85,7 @@ func _ready() -> void:
 	var sc := _button(bar, "Späher", _pick.bind("scout"))
 	sc.toggle_mode = true
 	_build_buttons["scout"] = sc
+	_war_button = _button(bar, "Krieger", _toggle_war)
 	_button(bar, "Götter", _toggle_gods)
 	_rag_button = _button(bar, "Ragnarök", _ragnarok)
 
@@ -118,6 +126,13 @@ func _ready() -> void:
 	_saga_box = VBoxContainer.new()
 	_saga_box.add_theme_constant_override("separation", 10)
 	_saga_panel.add_child(_saga_box)
+
+	# Krieg
+	_war_panel = PanelContainer.new()
+	_war_panel.position = Vector2(8, 56)
+	_war_panel.visible = false
+	root.add_child(_war_panel)
+	_build_war()
 
 	# Meldungen
 	_toast_box = VBoxContainer.new()
@@ -256,6 +271,15 @@ func refresh() -> void:
 		_build_buttons[t].visible = jarl
 		_build_buttons[t].disabled = not Economy.afford(st, Economy.cost(st, t))
 	_npc_label.visible = not jarl
+	_war_button.visible = jarl
+	if War.warned(st):
+		_war_button.text = "Angriff in %ds!" % ceili(float(st.attack.at) - st.clock)
+	elif not st.raid.is_empty():
+		_war_button.text = "Krieger (Raubzug %ds)" % ceili(float(st.raid.end) - st.clock)
+	else:
+		_war_button.text = "Krieger %d" % st.warriors
+	if _war_panel.visible:
+		_update_war()
 	_saga_button.visible = st.origin != ""
 	if not jarl:
 		_npc_label.text = "%s lenkt den Aufbau. Du bist %s." % [Saga.data(st).get("npc_jarl", "Der alte Jarl"), Saga.rank_name(st)]
@@ -282,6 +306,7 @@ func refresh() -> void:
 
 
 func _toggle_gods() -> void:
+	_war_panel.visible = false
 	_gods_panel.visible = not _gods_panel.visible
 	if _gods_panel.visible:
 		_fill_gods()
@@ -336,6 +361,7 @@ func toast(text: String) -> void:
 # ---------- Saga ----------
 
 func _toggle_saga() -> void:
+	_war_panel.visible = false
 	_saga_panel.visible = not _saga_panel.visible
 	if _saga_panel.visible:
 		_fill_saga()
@@ -458,3 +484,78 @@ func _begin(id: String) -> void:
 	_text(_saga_box, "Midgards Erbe", 28, Color("f0c860"))
 	_text(_saga_box, Saga.data(Game.st).intro)
 	_button(_saga_box, "Weiter", _fill_saga)
+
+
+# ---------- Krieg ----------
+
+func _toggle_war() -> void:
+	_gods_panel.visible = false
+	_saga_panel.visible = false
+	_war_panel.visible = not _war_panel.visible
+	if _war_panel.visible:
+		_update_war()
+
+
+func _build_war() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(450, 520)
+	_war_panel.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	scroll.add_child(box)
+	_war_head = _text(box, "", 18)
+	_war_head.custom_minimum_size.x = 420
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	for n in [1, 5]:
+		_recruit.append(_button(row, "", func(): Game.act("recruit", n)))
+	_text(box, "Raubzüge", 22, Color("f0c860"))
+	_war_raid = _text(box, "", 16, Color("b8a27a"))
+	_war_raid.custom_minimum_size.x = 420
+	for id in Content.raids:
+		var b := _button(box, "", _send_raid.bind(id))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size.x = 420
+		_targets[id] = b
+	_text(box, "Verteidigung", 22, Color("f0c860"))
+	_war_def = _text(box, "", 16)
+	_war_def.custom_minimum_size.x = 420
+
+
+func _send_raid(id: String) -> void:
+	if Game.act("raid", id, War.max_crew(Game.st)):
+		toast("Das Langschiff legt ab nach %s." % Content.raids[id].name)
+
+
+func _update_war() -> void:
+	var st := Game.st
+	_war_head.text = "Krieger: %d (zu Hause %d)   Platz: %d\nKampfkraft je Krieger: %.2f" % [st.warriors, War.home(st), War.cap(st), War.mult(st)]
+	for k in _recruit.size():
+		var n: int = [1, 5][k]
+		_recruit[k].text = "+%d ausbilden (%s)" % [n, _cost_text(War.recruit_cost(n))]
+		_recruit[k].disabled = not War.can_recruit(st, n)
+	if War.cap(st) == 0:
+		_war_head.text += "\nBau eine Kriegerhalle, um Krieger auszubilden."
+	var n := War.max_crew(st)
+	if not st.raid.is_empty():
+		_war_raid.text = "Unterwegs nach %s: %d Krieger, zurück in %d s." % [Content.raids[st.raid.id].name, st.raid.n, ceili(float(st.raid.end) - st.clock)]
+	elif War.crew(st) == 0:
+		_war_raid.text = "Bau ein Bootshaus am Wasser, um auf Raubzug zu gehen."
+	else:
+		_war_raid.text = "An Bord gehen %d Krieger (Schiffsplatz %d)." % [n, War.crew(st)]
+	for id in _targets:
+		var d: Dictionary = Content.raids[id]
+		var p := War.odds(n * War.mult(st), float(d.strength))
+		_targets[id].text = "%s  ·  Stärke %d  ·  %d min  ·  Sieg %d %%\n%s" % [d.name, int(d.strength), ceili(War.raid_time(st, id) / 60.0), roundi(p * 100.0), d.desc]
+		_targets[id].disabled = not War.can_raid(st, id, n)
+	var dfn := War.defense(st)
+	if War.warned(st):
+		var s: float = st.attack.str
+		_war_def.text = "Ulfrs Schiffe landen in %d s! Ihre Stärke: %d. Eure Abwehr: %.1f. Siegchance: %d %%.\nHol Krieger heim, bilde neue aus oder bete." % [ceili(float(st.attack.at) - st.clock), roundi(s), dfn, roundi(War.odds(dfn, s) * 100.0)]
+		_war_def.add_theme_color_override("font_color", Color("e07050"))
+	else:
+		var when := "bald" if st.next_attack <= 0.0 else "in etwa %d min" % maxi(1, roundi((st.next_attack - st.clock) / 60.0))
+		_war_def.text = "Eure Abwehr: %.1f (Krieger zu Hause, Wachtürme %d, du selbst).\nNächster Angriff erwartet: %s. Erwartete Stärke: %d.\nWachtürme verdoppeln die Vorwarnzeit." % [dfn, War.towers(st), when, roundi(War.attack_strength(st))]
+		_war_def.add_theme_color_override("font_color", Color("e8dcc4"))

@@ -28,12 +28,15 @@ func _init() -> void:
 	test_saga()
 	test_npc_jarl()
 	test_choice_needs_favor()
+	test_war_basics()
+	test_war_odds_and_save()
+	test_attacks()
 	print("Tests: %d bestanden, %d fehlgeschlagen" % [passed, fails])
 	quit(1 if fails > 0 else 0)
 
 
 func test_content() -> void:
-	check(Content.buildings.size() == 8, "8 Gebäudetypen geladen")
+	check(Content.buildings.size() == 11, "11 Gebäudetypen geladen")
 	check(Content.gods.size() == 5, "5 Götter geladen")
 	check(Content.origins.size() == 5, "5 Herkünfte geladen")
 
@@ -219,3 +222,79 @@ func test_choice_needs_favor() -> void:
 	Economy.simulate(st, 91.0)
 	check(Saga.choose(st, 2) == "", "Ohne Gunst hilft Njörd nicht")
 	check(Saga.choose(st, 1) != "", "Abwarten geht immer")
+
+
+## Hilfsfunktion: Fischer-Jarl mit Vorräten, ohne die Saga durchzuspielen.
+func _jarl_world(seed_value: int) -> GameState:
+	var st := Economy.new_world(seed_value)
+	Saga.begin(st, "fisher", false)
+	st.rank = 3
+	st.quest = 4
+	for r in Economy.RES:
+		st.res[r] = 1000.0
+	st.pop = 12.0
+	return st
+
+
+func test_war_basics() -> void:
+	var st := Economy.new_world(55)
+	Saga.begin(st, "fisher", false)
+	st.res.holz = 500.0
+	check(not War.recruit(st, 1), "Vor dem Jarl-Titel keine Krieger")
+	st = _jarl_world(55)
+	check(not War.recruit(st, 1), "Ohne Kriegerhalle keine Krieger")
+	check(Economy.place(st, Economy.best_tile(st, "barracks"), "barracks"), "Kriegerhalle baubar")
+	check(War.cap(st) == 5, "Kriegerhalle fasst 5")
+	check(War.recruit(st, 3), "Drei Krieger ausgebildet")
+	check(st.warriors == 3 and st.pop == 9.0, "Krieger kommen aus der Bevölkerung")
+	check(not War.recruit(st, 3), "Nicht mehr als die Halle fasst")
+	check(Economy.calc(st).rate.nahrung < Economy.calc(st).g.nahrung - 0.1 * st.pop - 0.29, "Krieger essen mit")
+	check(not War.send_raid(st, "skarvik", 3), "Ohne Bootshaus kein Raubzug")
+	var h := Economy.best_tile(st, "harbor")
+	check(h >= 0 and Economy.next_to(st, h, "water") > 0, "Bootshaus steht am Wasser")
+	check(Economy.place(st, h, "harbor"), "Bootshaus baubar")
+	check(War.send_raid(st, "skarvik", 3), "Raubzug legt ab")
+	check(War.home(st) == 0, "Die Krieger sind unterwegs")
+	check(not War.send_raid(st, "draugr", 1), "Nur ein Raubzug gleichzeitig")
+	check(absf(War.raid_time(st, "skarvik") - 144.0) < 0.01, "Fischer-Jarl segelt 20 % schneller")
+	Economy.simulate(st, 150.0)
+	check(st.raid.is_empty(), "Raubzug ist zurück")
+	check(st.warriors >= 1, "Mindestens ein Krieger kommt heim")
+	check(st.saga.any(func(m): return "Skarvik" in m), "Bericht über den Raubzug im Saga-Log")
+
+
+func test_war_odds_and_save() -> void:
+	check(War.odds(10.0, 10.0) == 0.5, "Gleich stark: halbe Chance")
+	check(War.odds(20.0, 10.0) == 0.8, "Doppelt so stark: 80 %")
+	check(War.odds(0.0, 5.0) == 0.0, "Ohne Krieger keine Chance")
+	var st := _jarl_world(56)
+	Economy.place(st, Economy.best_tile(st, "barracks"), "barracks")
+	Economy.place(st, Economy.best_tile(st, "harbor"), "harbor")
+	War.recruit(st, 4)
+	War.send_raid(st, "draugr", 2)
+	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(st.to_dict())))
+	check(back.warriors == 4 and back.raid.id == "draugr" and back.raid.n == 2, "Krieger und Raubzug werden gespeichert")
+	# Gleicher Spielstand -> gleicher Ausgang (keine Neuladen-Tricks)
+	var a := GameState.from_dict(JSON.parse_string(JSON.stringify(st.to_dict())))
+	var b := GameState.from_dict(JSON.parse_string(JSON.stringify(st.to_dict())))
+	Economy.simulate(a, 400.0)
+	Economy.simulate(b, 400.0)
+	check(a.warriors == b.warriors and a.res.stein == b.res.stein, "Ausgang ist reproduzierbar")
+
+
+func test_attacks() -> void:
+	var st := _jarl_world(57)
+	Economy.simulate(st, 1.0)
+	check(st.next_attack > 800.0, "Erster Angriff frühestens nach 15 Minuten")
+	Economy.simulate(st, War.FIRST_ATTACK - 30.0)
+	check(not st.attack.is_empty() and st.attack.warned, "Angriff wird vorher angekündigt")
+	var buildings := st.b.duplicate()
+	Economy.simulate(st, 40.0)
+	check(st.attack.is_empty() and st.attacks_seen == 1, "Angriff ist vorbei")
+	check(st.b == buildings, "Angriffe zerstören keine Gebäude")
+	check(st.next_attack > st.clock + 800.0, "Nächster Angriff erst nach einer Pause")
+	check(War.attack_strength(st) > 3.0, "Angriffe werden stärker")
+	var npc := Economy.new_world(58)
+	Saga.begin(npc, "fisher", false)
+	Economy.simulate(npc, 2000.0)
+	check(npc.attacks_seen == 0, "Solange der alte Jarl herrscht, greift niemand an")

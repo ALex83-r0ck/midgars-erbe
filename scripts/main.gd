@@ -141,6 +141,43 @@ func _on_mode(mode: String) -> void:
 				_hints.add_child(l)
 
 
+## Testtasten, nur beim Start aus dem Godot-Editor (Debug), nicht im fertigen Spiel:
+## F1 = Vorräte auffüllen, F2 = 2 Minuten vorspulen, F3 = sofort Jarl werden, F4 = Angriff in Kürze.
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not OS.is_debug_build() or not (e is InputEventKey) or not e.pressed or e.echo:
+		return
+	var st := Game.st
+	match e.keycode:
+		KEY_F1:
+			for r in Economy.RES:
+				st.res[r] += 500.0
+			st.pop = maxf(st.pop, Economy.calc(st).cap)
+			hud.toast("Test: +500 von allem.")
+		KEY_F2:
+			Economy.simulate(st, 120.0)
+			hud.toast("Test: 2 Minuten vorgespult.")
+		KEY_F3:
+			if st.origin == "":
+				Saga.begin(st, "fisher", false)
+				if hud._origin_panel:
+					hud._origin_panel.queue_free()
+					hud._origin_panel = null
+					hud._bottom.visible = true
+			st.rank = (Saga.data(st).ranks as Array).size() - 1
+			st.quest = (Saga.data(st).quests as Array).size()
+			st.quest_end = -1.0
+			hud.toast("Test: Du bist jetzt %s." % Saga.rank_name(st))
+		KEY_F4:
+			st.attack = {}
+			st.next_attack = st.clock + War.warn_time(st) + 1.0
+			hud.toast("Test: Ulfr greift gleich an.")
+		_:
+			return
+	Game._flush()
+	Game.world_changed.emit()
+	Game.state_changed.emit()
+
+
 ## Nur für Screenshots und Tests: springt an eine bestimmte Stelle der Saga.
 func _demo(step: String) -> void:
 	var st := Game.st
@@ -158,6 +195,22 @@ func _demo(step: String) -> void:
 			Economy.simulate(st, 100.0)
 			Game.act("quest_choose", 1)
 		hud._saga_panel.visible = false
+	if step == "war":
+		if st.origin == "":
+			Saga.begin(st, "fisher", false)
+		st.rank = 3
+		st.quest = 4
+		for r in Economy.RES:
+			st.res[r] = 800.0
+		st.pop = 12.0
+		for t in ["barracks", "harbor", "tower"]:
+			Economy.place(st, Economy.best_tile(st, t), t)
+		War.recruit(st, 5)
+		st.attack = {}
+		st.next_attack = st.clock + 40.0
+		Economy.simulate(st, 0.5)
+		view.sync()
+		hud._toggle_war()
 	if step == "choice":
 		Saga.start(st)
 		Economy.simulate(st, 31.0)

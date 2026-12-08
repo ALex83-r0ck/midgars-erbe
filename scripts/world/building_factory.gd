@@ -172,7 +172,54 @@ static func _placeholder(t: String, lvl: int, st: GameState, i: int) -> Node3D:
 			light.omni_range = 1.6
 			light.position = Vector3(0, 0.3, 0.12)
 			g.add_child(light)
-	if t != "long" and t != "hall" and t != "temple":
+		"barracks":
+			_longhouse(g, 0.95 + 0.1 * (lvl - 1), false)
+			for k in 2 + lvl:
+				var spear := _cyl(g, 0.008, 0.008, 0.36, WOOD_DARK, Vector3(0.34, 0.18, -0.3 + k * 0.1), 4)
+				spear.rotation.z = 0.15
+				_cyl(g, 0.0, 0.02, 0.05, STONE, Vector3(0.36, 0.38, -0.3 + k * 0.1), 4)
+			_box(g, Vector3(0.04, 0.03, 0.5), WOOD_DARK, Vector3(0.34, 0.2, -0.1))
+			g.rotation.y = 0.0 if r.next() < 0.5 else PI / 2
+		"harbor":
+			var dir := Vector2(1, 0)
+			for j in Grid.n4(i) + Grid.nb(i):
+				if st.terrain[j] == "water":
+					dir = Vector2(Grid.gx(j) - Grid.gx(i), Grid.gy(j) - Grid.gy(i)).normalized()
+					break
+			_hut(g, Vector3(-dir.x * 0.25, 0, -dir.y * 0.25), 0.8, TURF)
+			var jetty := _box(g, Vector3(0.18, 0.04, 0.8), Color("6b4a2e"), Vector3(dir.x * 0.5, 0.0, dir.y * 0.5))
+			jetty.rotation.y = atan2(dir.x, dir.y)
+			var ship := Node3D.new()
+			var hull := _box(ship, Vector3(0.16, 0.09, 0.7 + 0.08 * (lvl - 1)), Color("4e3220"), Vector3.ZERO)
+			hull.rotation.x = 0.0
+			_prism(ship, Vector3(0.16, 0.12, 0.08), Color("4e3220"), Vector3(0, 0.06, 0.38))
+			_prism(ship, Vector3(0.16, 0.12, 0.08), Color("4e3220"), Vector3(0, 0.06, -0.38))
+			_cyl(ship, 0.012, 0.012, 0.5, WOOD_DARK, Vector3(0, 0.28, 0), 5)
+			_box(ship, Vector3(0.42, 0.3, 0.012), RED, Vector3(0, 0.34, 0)).rotation.y = PI / 2
+			for k in 4:
+				for sx in [-1.0, 1.0]:
+					_cyl(ship, 0.04, 0.04, 0.01, [RED, GOLD, BONE][k % 3], Vector3(sx * 0.085, 0.04, -0.21 + k * 0.14), 8).rotation.z = PI / 2
+			var side := Vector2(-dir.y, dir.x) * 0.28
+			ship.position = Vector3(dir.x * 0.55 + side.x, -0.27, dir.y * 0.55 + side.y)
+			ship.rotation.y = atan2(dir.x, dir.y)
+			ship.set_meta("anim", "bob")
+			ship.set_meta("raidship", true)
+			g.add_child(ship)
+		"tower":
+			var h := 0.75 + 0.15 * (lvl - 1)
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					var leg := _cyl(g, 0.02, 0.025, h, WOOD_DARK, Vector3(sx * 0.12, h / 2, sz * 0.12), 5)
+					leg.rotation = Vector3(sz * 0.06, 0, -sx * 0.06)
+			_box(g, Vector3(0.36, 0.05, 0.36), Color("6b4a2e"), Vector3(0, h, 0))
+			for k in 4:
+				var a := k * PI / 2
+				_box(g, Vector3(0.36, 0.1, 0.02), Color("5b3b24"), Vector3(sin(a) * 0.17, h + 0.07, cos(a) * 0.17)).rotation.y = a
+			_prism(g, Vector3(0.44, 0.2, 0.44), TURF, Vector3(0, h + 0.3, 0))
+			for k in 4:
+				_cyl(g, 0.01, 0.01, 0.2, WOOD_DARK, Vector3((k % 2) * 0.36 - 0.18, h + 0.2, (k / 2) * 0.36 - 0.18), 4)
+			_banner(g, Vector3(0.2, h, 0.2), 0.5)
+	if t != "long" and t != "hall" and t != "temple" and t != "harbor" and t != "tower":
 		_deco(g, lvl)
 	for c in g.get_children():
 		if c is MeshInstance3D:

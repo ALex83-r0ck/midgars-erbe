@@ -23,6 +23,9 @@ var _road_nodes: Dictionary = {}
 var _walkers: Array[Dictionary] = []
 var _time := 0.0
 var _select: MeshInstance3D
+var _enemy: Array[Node3D] = []
+var _enemy_from := Vector3.ZERO
+var _enemy_to := Vector3.ZERO
 
 
 ## Gemeinsame, zwischengespeicherte Materialien je Farbe (spart Draw-Calls auf dem Handy).
@@ -312,6 +315,7 @@ func _process(delta: float) -> void:
 	_select.rotation.y += delta * 0.8
 	for e in _bnodes.values():
 		_animate(e.node)
+	_update_enemies()
 	for wk in _walkers:
 		var path: Array = wk.get("path", [Grid.CENTER])
 		var n := path.size()
@@ -334,8 +338,59 @@ func _process(delta: float) -> void:
 			wk.node.rotation.y = atan2(d.x, d.z)
 
 
+## Feindliche Langschiffe: erscheinen bei der Vorwarnung am Horizont und laufen auf den Fjord zu.
+func _update_enemies() -> void:
+	var show := st != null and War.warned(st)
+	if not show:
+		for e in _enemy:
+			e.queue_free()
+		_enemy.clear()
+		return
+	if _enemy.is_empty():
+		var best := -1
+		for i in st.terrain.size():
+			if st.terrain[i] == "water" and (best < 0 or Grid.cheb(i, Grid.CENTER) < Grid.cheb(best, Grid.CENTER)):
+				best = i
+		_enemy_to = Grid.world_pos(best) if best >= 0 else Vector3(0, 0, 7)
+		_enemy_from = _enemy_to.normalized() * 22.0
+		for k in 3:
+			var ship := Node3D.new()
+			var hull := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.22, 0.12, 0.95)
+			hull.mesh = bm
+			hull.material_override = mat(Color("2a1d14"))
+			ship.add_child(hull)
+			var sail := MeshInstance3D.new()
+			var sm := BoxMesh.new()
+			sm.size = Vector3(0.55, 0.4, 0.015)
+			sail.mesh = sm
+			sail.material_override = mat(Color("161616"))
+			sail.position.y = 0.4
+			ship.add_child(sail)
+			var mast := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.015
+			cm.bottom_radius = 0.015
+			cm.height = 0.6
+			mast.mesh = cm
+			mast.material_override = mat(Color("3a2618"))
+			mast.position.y = 0.3
+			ship.add_child(mast)
+			ship.rotation.y = atan2(_enemy_to.x - _enemy_from.x, _enemy_to.z - _enemy_from.z)
+			add_child(ship)
+			_enemy.append(ship)
+	var u := clampf(1.0 - (float(st.attack.at) - st.clock) / War.warn_time(st), 0.0, 1.0)
+	var side := Vector3(_enemy_to.z - _enemy_from.z, 0, _enemy_from.x - _enemy_to.x).normalized()
+	for k in _enemy.size():
+		var off := side * (k - 1) * 0.7 - (_enemy_to - _enemy_from).normalized() * absf(k - 1) * 0.6
+		_enemy[k].position = _enemy_from.lerp(_enemy_to, u) + off + Vector3(0, -0.27 + sin(_time * 1.3 + k) * 0.03, 0)
+
+
 func _animate(n: Node) -> void:
 	for c in n.get_children():
+		if c.has_meta("raidship"):
+			c.visible = st.raid.is_empty()
 		if not c.has_meta("anim"):
 			continue
 		match c.get_meta("anim"):

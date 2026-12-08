@@ -31,6 +31,13 @@ var quest_end: float = -1.0   ## Spielzeit, zu der die laufende Aufgabe fertig i
 var favor: Dictionary = {}    ## Gunst je Gott (kann negativ werden: Zorn)
 var flags: Array[String] = [] ## getroffene Entscheidungen, die die Geschichte sich merkt
 var npc_t: float = 0.0
+var warriors: int = 0
+var raid: Dictionary = {}     ## laufender Raubzug: {id, n, end}
+var attack: Dictionary = {}   ## angekündigter Angriff: {at, str, warned}
+var next_attack: float = 0.0  ## 0 = noch nicht geplant
+var attacks_seen: int = 0
+var raids_won: int = 0
+var rng_n: int = 0            ## Zähler für reproduzierbare Würfe
 
 # Abgeleitet: wird beim Laden neu berechnet, nicht gespeichert.
 var terrain: Array[String] = []
@@ -79,6 +86,8 @@ func to_dict() -> Dictionary:
 		"cf": cf, "clock": clock, "t": t, "saga": saga, "origin": origin, "lite": lite,
 		"female": female, "rank": rank, "quest": quest, "quest_end": quest_end,
 		"favor": favor, "flags": flags, "npc_t": npc_t,
+		"warriors": warriors, "raid": raid, "attack": attack, "next_attack": next_attack,
+		"attacks_seen": attacks_seen, "raids_won": raids_won, "rng_n": rng_n,
 	}
 
 
@@ -121,5 +130,16 @@ static func from_dict(d: Dictionary) -> GameState:
 		s.favor[g] = float(d.favor[g])
 	s.flags.assign((d.get("flags", []) as Array).map(func(v): return str(v)))
 	s.npc_t = float(d.get("npc_t", 0.0))
+	s.warriors = int(d.get("warriors", 0))
+	var rd: Dictionary = d.get("raid", {})
+	if rd.has("id"):
+		s.raid = {"id": str(rd.id), "n": int(rd.n), "end": float(rd.end)}
+	var ad: Dictionary = d.get("attack", {})
+	if ad.has("at"):
+		s.attack = {"at": float(ad.at), "str": float(ad.str), "warned": bool(ad.get("warned", false))}
+	s.next_attack = float(d.get("next_attack", 0.0))
+	s.attacks_seen = int(d.get("attacks_seen", 0))
+	s.raids_won = int(d.get("raids_won", 0))
+	s.rng_n = int(d.get("rng_n", 0))
 	s.attach_world()
 	return s

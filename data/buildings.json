@@ -5,7 +5,7 @@
              "desc": "Wohnraum für 3 / 5 / 8 Leute je nach Stufe. Stärkt benachbarte Opferstätten."},
   "farm":   {"name": "Hof", "cost": {"holz": 15}, "workers": 2,
              "desc": "0,6 Nahrung/s, +20 % je benachbartem Hof."},
-  "fish":   {"name": "Fischerhütte", "cost": {"holz": 12}, "workers": 1,
+  "fish":   {"name": "Fischerhütte", "cost": {"holz": 12}, "workers": 1, "coast": true,
              "desc": "0,4 Nahrung/s je angrenzendem Fjordfeld. Muss am Wasser stehen."},
   "wood":   {"name": "Holzfäller", "cost": {"holz": 8, "nahrung": 5}, "workers": 1,
              "desc": "0,25 Holz/s je angrenzendem Wald."},
@@ -14,5 +14,11 @@
   "temple": {"name": "Opferstätte", "cost": {"holz": 20, "stein": 15}, "workers": 1,
              "desc": "0,1 Glaube/s, +0,05 je benachbartem Wohnhaus, +0,1 je Hügelgrab, doppelt neben einem heiligen Hain."},
   "hall":   {"name": "Methalle", "cost": {"holz": 40, "stein": 30}, "workers": 2,
-             "desc": "+15 % Ertrag je Stufe für alle benachbarten Gebäude."}
+             "desc": "+15 % Ertrag je Stufe für alle benachbarten Gebäude."},
+  "barracks": {"name": "Kriegerhalle", "cost": {"holz": 30, "stein": 10}, "workers": 0, "warriors": [5, 10, 16],
+               "desc": "Hier wohnen und üben eure Krieger: Platz für 5 / 10 / 16 je nach Stufe."},
+  "harbor":   {"name": "Bootshaus", "cost": {"holz": 35}, "workers": 0, "coast": true, "crew": [6, 12, 20],
+               "desc": "Ein Langschiff für Raubzüge: 6 / 12 / 20 Krieger an Bord je nach Stufe. Muss am Wasser stehen."},
+  "tower":    {"name": "Wachturm", "cost": {"holz": 25, "stein": 15}, "workers": 1, "defense": [3, 6, 10],
+               "desc": "Sieht Segel früh und verteidigt: +3 / +6 / +10 Abwehr je nach Stufe."}
 }

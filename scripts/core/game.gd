@@ -93,6 +93,8 @@ func act(action: String, a: Variant = null, b: Variant = null) -> bool:
 			Saga.begin(st, a, b)
 			ok = true
 		"quest_start": ok = Saga.start(st)
+		"recruit": ok = War.recruit(st, a)
+		"raid": ok = War.send_raid(st, a, b)
 		"quest_choose":
 			last_outcome = Saga.choose(st, a)
 			ok = last_outcome != ""

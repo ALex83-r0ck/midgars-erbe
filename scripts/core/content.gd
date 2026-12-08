@@ -5,6 +5,7 @@ extends RefCounted
 static var buildings: Dictionary = {}
 static var gods: Dictionary = {}
 static var origins: Dictionary = {}
+static var raids: Dictionary = {}
 static var sagas: Dictionary = {}     ## Herkunft -> Geschichte (data/saga/<herkunft>.json)
 static var _loaded := false
 
@@ -15,6 +16,7 @@ static func load_all() -> void:
 	buildings = _read("res://data/buildings.json")
 	gods = _read("res://data/gods.json")
 	origins = _read("res://data/origins.json")
+	raids = _read("res://data/raids.json")
 	for o in origins:
 		var path := "res://data/saga/%s.json" % o
 		if FileAccess.file_exists(path):

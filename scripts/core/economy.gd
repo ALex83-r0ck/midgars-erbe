@@ -67,7 +67,7 @@ static func next_to(st: GameState, i: int, terrain: String) -> int:
 static func valid(st: GameState, i: int, t: String) -> bool:
 	if not st.seen[i] or st.terrain[i] != "meadow" or st.poi.has(i) or st.b[i] != "":
 		return false
-	return t != "fish" or next_to(st, i, "water") > 0
+	return not bdef(t).get("coast", false) or next_to(st, i, "water") > 0
 
 
 static func workers(st: GameState, i: int) -> int:
@@ -160,7 +160,7 @@ static func calc(st: GameState) -> Dictionary:
 	var rate := {}
 	for r in RES:
 		rate[r] = g[r] * eff
-	rate.nahrung -= 0.1 * st.pop
+	rate.nahrung -= 0.1 * st.pop + War.UPKEEP * st.warriors
 	return {"g": g, "rate": rate, "cap": cap, "need": need, "eff": eff}
 
 
@@ -254,6 +254,7 @@ static func tick(st: GameState, dt: float) -> void:
 			if st.b[p[k]] == "":
 				st.wear[p[k]] = minf(100.0, st.wear[p[k]] + w)
 	Saga.tick(st, dt)
+	War.tick(st, dt)
 	for k in range(st.scouts.size() - 1, -1, -1):
 		var s: Dictionary = st.scouts[k]
 		if st.clock >= s.at:
