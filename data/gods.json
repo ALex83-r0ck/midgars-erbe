@@ -1,0 +1,17 @@
+{
+  "odin":   {"name": "Odin",   "bonus": "+15 % Glaube je Stufe", "base_cost": 10,
+             "personality": "Spricht in Rätseln, weiß mehr, als er sagt.",
+             "message": "Odin blickt mit seinem einen Auge auf euch. Die Opfer wiegen schwerer."},
+  "thor":   {"name": "Thor",   "bonus": "+15 % Holz und Stein je Stufe", "base_cost": 8,
+             "personality": "Ungeduldig, will immer kämpfen.",
+             "message": "Thors Hammer klingt in Wald und Steinbruch."},
+  "freyr":  {"name": "Freyr",  "bonus": "+15 % Nahrung, +10 % Wachstum je Stufe", "base_cost": 8,
+             "personality": "Gutmütig, träge, liebt volle Felder.",
+             "message": "Freyr segnet Felder und Fischgründe."},
+  "freyja": {"name": "Freyja", "bonus": "+10 % Wohnraum je Stufe", "base_cost": 12,
+             "personality": "Stolz, streitet mit allen.",
+             "message": "Freyja wacht über eure Herdfeuer."},
+  "njord":  {"name": "Njörd",  "bonus": "+25 % Fischfang je Stufe", "base_cost": 6,
+             "personality": "Mürrischer Seemann.",
+             "message": "Njörd glättet den Fjord. Die Netze sind voll."}
+}

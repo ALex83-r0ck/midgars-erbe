@@ -1,0 +1,22 @@
+{
+  "fisher":     {"name": "Fischer/in", "god": "njord",
+                 "start": "Ein halb erfrorener Alter treibt in deinem Netz und beschwert sich über deine Knoten.",
+                 "path_to_jarl": "Du führst die Flotte sicher durch einen Sturm, das Volk folgt dir.",
+                 "jarl_bonus": "Bessere Fischerei, schnellere Raubzüge auf See"},
+  "smith":      {"name": "Schmied/in", "god": "thor",
+                 "start": "Jemand bringt einen Hammer zur Reparatur, der zu schwer zum Heben ist.",
+                 "path_to_jarl": "Du schmiedest die Waffen, die den Draugr-Angriff abwehren.",
+                 "jarl_bonus": "Stärkere Krieger, günstigere Ausrüstung"},
+  "skald":      {"name": "Skalde/Skaldin", "god": "odin",
+                 "start": "Ein einäugiger Wanderer verbessert ungefragt deine Verse.",
+                 "path_to_jarl": "Du überzeugst den Thing mit Worten.",
+                 "jarl_bonus": "Mehr Gunst, mehr Glaube, bessere Verhandlungen"},
+  "shieldmaid": {"name": "Schildmaid / Krieger", "god": "freyja",
+                 "start": "Eine Frau sammelt nach der Schlacht die Toten ein und lässt dich vorerst liegen.",
+                 "path_to_jarl": "Du forderst den alten Jarl zum Holmgang, dem Zweikampf.",
+                 "jarl_bonus": "Stärkere Schlachten, Walküren-Gunst"},
+  "thrall":     {"name": "Unfreie/r", "god": "loki",
+                 "start": "Der Einzige, der dir hilft, ist der, dem niemand trauen sollte.",
+                 "path_to_jarl": "Du erschleichst dir den Titel mit List. Der schwerste Start.",
+                 "jarl_bonus": "Seltene Ereignisse, verborgene Wege"}
+}

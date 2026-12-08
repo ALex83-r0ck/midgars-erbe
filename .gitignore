@@ -1,0 +1,8 @@
+# Godot
+.godot/
+export/
+android/build/
+*.tmp
+# Betriebssystem
+.DS_Store
+Thumbs.db
