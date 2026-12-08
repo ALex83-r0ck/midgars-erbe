@@ -33,6 +33,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--screenshot="):
 			_shot_path = a.trim_prefix("--screenshot=")
+		elif a.begins_with("--zoom="):
+			rig.dist = float(a.trim_prefix("--zoom="))
+			rig.pitch = -0.7
+			rig._apply()
 		elif a.begins_with("--demo="):
 			_demo(a.trim_prefix("--demo="))
 

@@ -122,52 +122,20 @@ func _decorate(i: int, t: String, p: Vector3, r: WorldGen.Lcg) -> void:
 	match t:
 		"forest":
 			for k in 3 + floori(r.next() * 3):
-				var tree := Node3D.new()
-				var h := 0.35 + r.next() * 0.25
-				var trunk := MeshInstance3D.new()
-				var cm := CylinderMesh.new()
-				cm.top_radius = 0.03
-				cm.bottom_radius = 0.04
-				cm.height = 0.12
-				cm.radial_segments = 5
-				trunk.mesh = cm
-				trunk.material_override = mat(Color("3a2618"))
-				trunk.position.y = 0.06
-				tree.add_child(trunk)
-				var crown := MeshInstance3D.new()
-				var cn := CylinderMesh.new()
-				cn.top_radius = 0.0
-				cn.bottom_radius = 0.14 + r.next() * 0.05
-				cn.height = h
-				cn.radial_segments = 6
-				crown.mesh = cn
-				crown.material_override = mat(Color("24401f").lerp(Color("3d5e2a"), r.next()))
-				crown.position.y = 0.1 + h / 2
-				tree.add_child(crown)
+				var tree := MeshInstance3D.new()
+				tree.mesh = NatureModel.conifer(floori(r.next() * 4.0))
+				tree.scale = Vector3.ONE * (0.42 + r.next() * 0.22)
+				tree.rotation.y = r.next() * TAU
 				tree.position = p + Vector3(r.next() * 0.7 - 0.35, H.forest, r.next() * 0.7 - 0.35)
 				holder.add_child(tree)
 		"mount":
 			var m := MeshInstance3D.new()
-			var cn := CylinderMesh.new()
-			cn.top_radius = 0.02
-			cn.bottom_radius = 0.55
-			cn.height = 0.7 + r.next() * 0.5
-			cn.radial_segments = 7
-			m.mesh = cn
-			m.material_override = mat(Color("70746f").lerp(Color("595c58"), r.next()))
-			m.position = p + Vector3(0, H.mount + cn.height / 2, 0)
+			m.mesh = NatureModel.mountain(floori(r.next() * 4.0))
+			var sc := 0.9 + r.next() * 0.35
+			m.scale = Vector3(sc, 0.85 + r.next() * 0.5, sc)
 			m.rotation.y = r.next() * TAU
+			m.position = p + Vector3(0, H.mount, 0)
 			holder.add_child(m)
-			var cap := MeshInstance3D.new()
-			var cc := CylinderMesh.new()
-			cc.top_radius = 0.0
-			cc.bottom_radius = 0.16
-			cc.height = 0.2
-			cc.radial_segments = 7
-			cap.mesh = cc
-			cap.material_override = mat(Color("e6eaec"))
-			cap.position = p + Vector3(0, H.mount + cn.height - 0.08, 0)
-			holder.add_child(cap)
 	var kind: String = st.poi.get(i, "")
 	if kind == "barrow":
 		var mound := MeshInstance3D.new()
@@ -236,7 +204,7 @@ func _sync_roads() -> void:
 			_roads.add_child(n)
 			_road_nodes[i] = n
 		var road := w >= Economy.ROAD
-		n.material_override = mat(Color("8a7350") if road else Color("6e6440"), 1.0 if road else clampf(w / Economy.ROAD, 0.2, 0.8))
+		n.material_override = mat(Color("5e5544") if road else Color("5a5640"), 1.0 if road else clampf(w / Economy.ROAD, 0.2, 0.7))
 		var s := 1.0 if road else 0.7
 		n.scale = Vector3(s, 1, s)
 
@@ -250,24 +218,14 @@ func _sync_people() -> void:
 	while _walkers.size() < want:
 		var k := _walkers.size()
 		var node := Node3D.new()
-		var kind := k % 3        # 0 Mann, 1 Frau, 2 Kind
-		var s := 0.7 if kind == 2 else 1.0
+		var kind: String = ["man", "woman", "child", "man", "woman"][k % 5]
+		if st.warriors > 0 and k % 6 == 5:
+			kind = "warrior"
 		var body := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		cap.radius = 0.035 * s
-		cap.height = 0.14 * s
-		body.mesh = cap
-		body.material_override = mat([Color("6b4a2e"), Color("7a2e2a"), Color("5c6b45")][kind])
-		body.position.y = 0.07 * s
+		body.mesh = VikingModel.mesh(kind, k)
+		body.scale = Vector3.ONE * 0.062
+		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(body)
-		var head := MeshInstance3D.new()
-		var hs := SphereMesh.new()
-		hs.radius = 0.025 * s
-		hs.height = 0.05 * s
-		head.mesh = hs
-		head.material_override = mat(Color("d8b48c"))
-		head.position.y = 0.16 * s
-		node.add_child(head)
 		_people.add_child(node)
 		_walkers.append({"node": node, "route": -1, "t": r.next(), "speed": 0.25 + r.next() * 0.15})
 	for k in _walkers.size():
@@ -332,7 +290,7 @@ func _process(delta: float) -> void:
 		var pos := pa.lerp(pb, f - a)
 		var side := Vector3(pb.z - pa.z, 0, pa.x - pb.x) * 0.12 * (1.0 if wk.t <= 1.0 else -1.0)
 		var prev: Vector3 = wk.node.position
-		wk.node.position = pos + side + Vector3(0, absf(sin(_time * 12.0 + wk.t)) * 0.015, 0)
+		wk.node.position = pos + side + Vector3(0, absf(sin(_time * 10.0 + wk.t)) * 0.006, 0)
 		var d: Vector3 = wk.node.position - prev
 		if d.length_squared() > 1e-6:
 			wk.node.rotation.y = atan2(d.x, d.z)

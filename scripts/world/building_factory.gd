@@ -94,32 +94,38 @@ static func _deco(p: Node3D, lvl: int) -> void:
 		_banner(p, Vector3(0.4, 0, -0.4), 0.55)
 
 
+static func _model(p: Node3D, m: Mesh, sc: float, rot := 0.0, pos := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.scale = Vector3.ONE * sc
+	mi.rotation.y = rot
+	mi.position = pos
+	p.add_child(mi)
+	return mi
+
+
 static func _placeholder(t: String, lvl: int, st: GameState, i: int) -> Node3D:
 	var g := Node3D.new()
 	var r := WorldGen.Lcg.new(i * 977 + 13)
 	match t:
 		"long":
-			_longhouse(g, 1.0 + 0.12 * (lvl - 1), lvl >= 3)
-			if lvl >= 2:
-				_hut(g, Vector3(0.36, 0, 0.3), 0.5)
-			g.rotation.y = 0.0 if r.next() < 0.5 else PI / 2
+			_model(g, LonghouseModel.mesh(lvl, lvl >= 3), 0.94 + 0.04 * (lvl - 1), 0.0 if r.next() < 0.5 else PI / 2)
 		"hall":
-			_longhouse(g, 1.15 + 0.08 * (lvl - 1), true)
-			_banner(g, Vector3(0.3, 0, -0.3), 0.7)
-			g.rotation.y = 0.0 if r.next() < 0.5 else PI / 2
+			_model(g, LonghouseModel.mesh(3, true), 1.0 + 0.04 * (lvl - 1), 0.0 if r.next() < 0.5 else PI / 2)
+			_banner(g, Vector3(0.38, 0, -0.38), 0.7)
 		"hut":
-			_hut(g, Vector3.ZERO, 1.1 + 0.12 * (lvl - 1), TURF if lvl >= 3 else THATCH)
+			var rot := floorf(r.next() * 4.0) * PI / 2
+			_model(g, LonghouseModel.mesh(1 if lvl < 3 else 2, false), 0.5 + 0.06 * (lvl - 1), rot, Vector3(0.08, 0, 0.05).rotated(Vector3.UP, rot))
 			if lvl >= 2:
-				_hut(g, Vector3(-0.28, 0, -0.26), 0.6)
-			g.rotation.y = floorf(r.next() * 4.0) * PI / 2
+				_model(g, LonghouseModel.mesh(1, false), 0.32, rot + PI / 2, Vector3(-0.3, 0, -0.26).rotated(Vector3.UP, rot))
 		"farm":
 			for k in 4:
 				_box(g, Vector3(0.56, 0.05, 0.17), Color("c9a13e") if k % 2 else Color("a3822f"), Vector3(0.15, 0.025, -0.31 + k * 0.205))
-			_hut(g, Vector3(-0.3, 0, -0.2), 0.62 + 0.08 * (lvl - 1), Color("8a6a2e"))
+			_model(g, LonghouseModel.mesh(1, false), 0.32 + 0.04 * (lvl - 1), PI / 2, Vector3(-0.3, 0, -0.18))
 			for k in 2 + lvl:
 				_cyl(g, 0.0, 0.04, 0.12, Color("e0be5a"), Vector3(-0.38 + k * 0.08, 0.06, 0.3), 5)
 		"fish":
-			_hut(g, Vector3(-0.15, 0, -0.12), 0.85 + 0.1 * (lvl - 1))
+			_model(g, LonghouseModel.mesh(1, false), 0.38 + 0.05 * (lvl - 1), 0.0, Vector3(-0.12, 0, -0.1))
 			var dir := Vector2(1, 0)
 			for j in Grid.n4(i) + Grid.nb(i):
 				if st.terrain[j] == "water":
@@ -139,11 +145,13 @@ static func _placeholder(t: String, lvl: int, st: GameState, i: int) -> Node3D:
 			var logs := [Vector2(0.055, -0.06), Vector2(0.055, 0.06), Vector2(0.15, 0.0)]
 			if lvl >= 2:
 				logs += [Vector2(0.055, 0.18), Vector2(0.15, 0.12)]
+			var pile := MeshKit.new()
 			for l in logs:
-				var log_mesh := _cyl(g, 0.055, 0.055, 0.42, Color("a87445"), Vector3(0.12, l.x, l.y), 7)
-				log_mesh.rotation.z = PI / 2
-			_cyl(g, 0.08, 0.09, 0.1, Color("8a5a32"), Vector3(-0.25, 0.05, -0.27))
-			_hut(g, Vector3(-0.24, 0, 0.24), 0.55 + 0.08 * (lvl - 1))
+				pile.color = Color(0.5, 0.38, 0.27)
+				pile.tube("wood", [Vector3(-0.08, l.x * 0.6, l.y * 0.6), Vector3(0.3, l.x * 0.6, l.y * 0.6)], [0.032, 0.032], 7)
+			_model(g, pile.commit(), 1.0)
+			_cyl(g, 0.05, 0.055, 0.07, Color("4a3a2c"), Vector3(-0.25, 0.035, -0.27))
+			_model(g, LonghouseModel.mesh(1, false), 0.3 + 0.04 * (lvl - 1), PI / 2, Vector3(-0.22, 0, 0.22))
 		"quarry":
 			_box(g, Vector3(0.5, 0.04, 0.5), Color("5d625f"), Vector3(0.08, 0.02, 0.05))
 			var blocks := [Vector3(-0.05, 0.1, -0.05), Vector3(0.17, 0.1, -0.05), Vector3(0.06, 0.24, -0.05), Vector3(0.2, 0.08, 0.2), Vector3(-0.26, 0.07, 0.26)]
@@ -173,13 +181,12 @@ static func _placeholder(t: String, lvl: int, st: GameState, i: int) -> Node3D:
 			light.position = Vector3(0, 0.3, 0.12)
 			g.add_child(light)
 		"barracks":
-			_longhouse(g, 0.95 + 0.1 * (lvl - 1), false)
+			_model(g, LonghouseModel.mesh(2, false), 0.78 + 0.05 * (lvl - 1), 0.0)
 			for k in 2 + lvl:
 				var spear := _cyl(g, 0.008, 0.008, 0.36, WOOD_DARK, Vector3(0.34, 0.18, -0.3 + k * 0.1), 4)
 				spear.rotation.z = 0.15
 				_cyl(g, 0.0, 0.02, 0.05, STONE, Vector3(0.36, 0.38, -0.3 + k * 0.1), 4)
 			_box(g, Vector3(0.04, 0.03, 0.5), WOOD_DARK, Vector3(0.34, 0.2, -0.1))
-			g.rotation.y = 0.0 if r.next() < 0.5 else PI / 2
 		"harbor":
 			var dir := Vector2(1, 0)
 			for j in Grid.n4(i) + Grid.nb(i):
@@ -190,17 +197,9 @@ static func _placeholder(t: String, lvl: int, st: GameState, i: int) -> Node3D:
 			var jetty := _box(g, Vector3(0.18, 0.04, 0.8), Color("6b4a2e"), Vector3(dir.x * 0.5, 0.0, dir.y * 0.5))
 			jetty.rotation.y = atan2(dir.x, dir.y)
 			var ship := Node3D.new()
-			var hull := _box(ship, Vector3(0.16, 0.09, 0.7 + 0.08 * (lvl - 1)), Color("4e3220"), Vector3.ZERO)
-			hull.rotation.x = 0.0
-			_prism(ship, Vector3(0.16, 0.12, 0.08), Color("4e3220"), Vector3(0, 0.06, 0.38))
-			_prism(ship, Vector3(0.16, 0.12, 0.08), Color("4e3220"), Vector3(0, 0.06, -0.38))
-			_cyl(ship, 0.012, 0.012, 0.5, WOOD_DARK, Vector3(0, 0.28, 0), 5)
-			_box(ship, Vector3(0.42, 0.3, 0.012), RED, Vector3(0, 0.34, 0)).rotation.y = PI / 2
-			for k in 4:
-				for sx in [-1.0, 1.0]:
-					_cyl(ship, 0.04, 0.04, 0.01, [RED, GOLD, BONE][k % 3], Vector3(sx * 0.085, 0.04, -0.21 + k * 0.14), 8).rotation.z = PI / 2
+			_model(ship, LongshipModel.mesh(true), 0.72 + 0.08 * (lvl - 1))
 			var side := Vector2(-dir.y, dir.x) * 0.28
-			ship.position = Vector3(dir.x * 0.55 + side.x, -0.27, dir.y * 0.55 + side.y)
+			ship.position = Vector3(dir.x * 0.62 + side.x, -0.29, dir.y * 0.62 + side.y)
 			ship.rotation.y = atan2(dir.x, dir.y)
 			ship.set_meta("anim", "bob")
 			ship.set_meta("raidship", true)
@@ -222,6 +221,6 @@ static func _placeholder(t: String, lvl: int, st: GameState, i: int) -> Node3D:
 	if t != "long" and t != "hall" and t != "temple" and t != "harbor" and t != "tower":
 		_deco(g, lvl)
 	for c in g.get_children():
-		if c is MeshInstance3D:
+		if c is MeshInstance3D and not (c.mesh is ArrayMesh):
 			c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return g

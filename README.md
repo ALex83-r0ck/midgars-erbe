@@ -55,6 +55,12 @@ prototype-web/     Der frühere Browser-Prototyp (wird von Godot ignoriert)
 
 Die Logik in `scripts/core/` kennt keine Grafik. So lässt sie sich ohne Bildschirm testen, und die Darstellung kann komplett ausgetauscht werden.
 
+## Stilprobe
+
+`scenes/style_sample.tscn` zeigt Langhaus, Langschiff und Bewohner aus der Nähe. In Godot die Szene öffnen und **F6** drücken. Mit gedrückter Maustaste drehen, mit dem Mausrad zoomen.
+
+Diese Modelle entstehen im Code aus Kurven und Profilen (`scripts/art/`), die Oberflächen aus Shadern (`shaders/`). Es gibt also keine Bilddateien, und sie lassen sich mit Parametern verändern.
+
 ## Echte Modelle einbauen
 
 Lege ein Modell als `assets/buildings/<typ>.glb` ab, zum Beispiel `hall.glb` oder `long.glb`. Es ersetzt dann automatisch den Platzhalter.
