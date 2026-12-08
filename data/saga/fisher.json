@@ -1,0 +1,79 @@
+{
+  "_hinweis": "Namen (Hrafn, Ulfr, Nebelholm) sind Platzhalter, bis wir sie festlegen.",
+  "god": "njord",
+  "ranks": ["Fischer", "Steuermann", "Hersir", "Jarl"],
+  "ranks_f": ["Fischerin", "Steuerfrau", "Hersir", "Jarlin"],
+  "npc_jarl": "Hrafn der Alte",
+  "intro": "Vor drei Wintern hat Jarl Ulfr eure Halle angezündet, während ihr darin gefeiert habt. Was übrig blieb, passte auf vier Schiffe. Jetzt liegt ihr vor Nebelholm, einer Insel, die auf keiner Karte steht. Der alte Jarl Hrafn verteilt Land und Befehle. Du bekommst ein Netz.",
+  "quests": [
+    {
+      "id": "netz",
+      "title": "Was das Netz hergibt",
+      "text": "Der Clan hat Hunger, Hrafn hat Pläne, und du hast ein Netz. Der Fjord ist still. Zu still.",
+      "cost": {},
+      "time": 30,
+      "result": "Das Netz ist schwer. Kein Fisch: ein alter Mann, triefend, Seetang im Bart. Er hustet einen Eimer Salzwasser aus und beschwert sich über deine Knoten. „Ich bin Njörd. Früher hatte ich Tempel. Heute hab ich Durst.“",
+      "choices": [
+        {"text": "Teil deinen Fang und dein Bier mit ihm.", "res": {"nahrung": -10}, "favor": {"njord": 10},
+         "outcome": "Njörd trinkt, rülpst und nennt dich „brauchbar“. Aus seinem Mund ist das fast ein Segen. Er zieht in eure Halle ein, ungefragt."},
+        {"text": "Frag ihn, ob Götter ertrinken können.", "res": {"glaube": 10}, "favor": {"njord": 3}, "flag": "frech",
+         "outcome": "Er lacht, bis er wieder husten muss. „Nicht so schnell wie Fischer.“ Er zieht trotzdem in eure Halle ein."},
+        {"text": "Wirf ihn zurück. Du brauchst Fisch, keinen Gott.", "res": {"nahrung": 15}, "favor": {"njord": -5}, "flag": "njord_groll",
+         "outcome": "Er treibt eine Weile im Fjord. Abends sitzt er an eurem Feuer und trocknet seine Stiefel. Götter wird man schwer los."}
+      ]
+    },
+    {
+      "id": "wrack",
+      "title": "Njörds erste Aufgabe: Das Wrack",
+      "text": "„Hinter den Schären liegt eins eurer Schiffe“, sagt Njörd. „Die Toten darin schulden dir nichts. Ihr Holz schon.“ Für die Fahrt brauchst du Proviant.",
+      "cost": {"nahrung": 20},
+      "time": 60,
+      "rank_up": true,
+      "result": "Es ist die „Seewolf“, das fünfte Schiff, das in jener Nacht nicht ankam. Im Rumpf stecken Pfeile mit schwarzer Befiederung. Ulfrs Zeichen. Er hat euch also nicht nur die Halle angezündet.",
+      "choices": [
+        {"text": "Berg das Holz. Die Toten frieren nicht mehr.", "res": {"holz": 60},
+         "outcome": "Ein Schiff weniger auf dem Meeresgrund, ein Dachstuhl mehr an Land. Die Toten beschweren sich nicht. Noch nicht."},
+        {"text": "Bring die Toten heim und verbrenn sie, wie es sich gehört.", "res": {"glaube": 30}, "favor": {"njord": 5}, "flag": "ehre",
+         "outcome": "Der Rauch steigt gerade auf. Selbst Njörd nimmt die Mütze ab, die er nicht hat. Das Dorf redet über dich, diesmal gut."},
+        {"text": "Steck einen der Pfeile ein.", "res": {"holz": 20}, "flag": "beweis",
+         "outcome": "Ein Pfeil mit Ulfrs Zeichen. Hrafn wird ihn sehen wollen. Oder gerade nicht. Das wird sich zeigen."}
+      ]
+    },
+    {
+      "id": "hering",
+      "title": "Njörds zweite Aufgabe: Der Heringszug",
+      "text": "„Die Heringe ziehen“, brummt Njörd. „Wer jetzt nicht fährt, frisst im Winter Rinde.“ Du brauchst ein neues Boot, und am Fjord muss eine Fischerhütte stehen.",
+      "cost": {"holz": 30},
+      "needs_building": "fish",
+      "time": 90,
+      "rank_up": true,
+      "result": "Der Schwarm ist riesig. Der Himmel dahinter auch, und er wird schwarz. Die Mannschaften schauen dich an, nicht Hrafn.",
+      "choices": [
+        {"text": "Raus, trotz Sturm.", "res": {"nahrung": 90}, "pop": -1, "flag": "hart",
+         "outcome": "Ihr bringt so viel Hering heim, dass das Dorf eine Woche danach stinkt. Ein Mann kommt nicht zurück. Seine Witwe nimmt seinen Anteil und sein Boot und redet nicht mehr mit dir."},
+        {"text": "Wartet den Sturm ab.", "res": {"nahrung": 45},
+         "outcome": "Weniger Fisch, alle Finger noch dran. Ein paar nennen dich vorsichtig. Andere nennen es feige, aber nur leise."},
+        {"text": "Bitte Njörd um ruhige See.", "need_favor": {"njord": 8}, "res": {"nahrung": 90}, "favor": {"njord": -8},
+         "outcome": "Njörd seufzt, als müsse er den Fjord eigenhändig glattbügeln. Er tut es. Danach erzählt er drei Tage lang von nichts anderem."}
+      ]
+    },
+    {
+      "id": "thing",
+      "title": "Das Thing",
+      "text": "Hrafn der Alte ist tot, erstickt an einer Gräte. Aus deinem Fang. „Ich würde das beim Thing nicht erwähnen“, rät Njörd. Für das Totenmahl und den Rat braucht es Opfer.",
+      "cost": {"glaube": 15},
+      "time": 60,
+      "rank_up": true,
+      "result": "Der Clan steht im Kreis. Drei Namen werden gerufen. Deiner am lautesten, vor allem von denen, die im Winter satt waren. Jetzt musst du sprechen.",
+      "choices": [
+        {"text": "Sprich von Ulfr und schwöre Rache.", "res": {"glaube": 25}, "flag": "rache", "bonus_flag": "beweis",
+         "bonus_text": "Du hältst den schwarzen Pfeil hoch. Es wird sehr still, dann sehr laut.",
+         "outcome": "Rache füllt keine Bäuche, aber sie füllt die Halle. Man wählt dich. Ulfr weiß es noch nicht."},
+        {"text": "Versprich volle Bäuche und dichte Dächer.", "res": {"nahrung": 30, "holz": 30},
+         "outcome": "Nicht heldenhaft, aber ehrlich. Man wählt dich, weil man dir glaubt, nicht weil man dich fürchtet."},
+        {"text": "Lass Njörd für dich sprechen.", "favor": {"njord": 10}, "flag": "gottes_wahl",
+         "outcome": "Ein triefender Alter steigt auf den Stein und erklärt, er sei ein Gott. Die Hälfte erschrickt, die andere trinkt. Gewählt bist du trotzdem."}
+      ]
+    }
+  ]
+}

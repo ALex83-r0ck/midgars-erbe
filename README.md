@@ -3,7 +3,9 @@
 Ein nordisches Idle-Aufbauspiel für Windows und Android, gebaut mit **Godot 4.7**.
 Die letzte Flotte eines verratenen Clans landet auf einer Nebelinsel. Geschwächte Götter sitzen als Gäste in deiner Halle. Bau eine Siedlung, erkunde die Insel und erstarke durch Glauben und Opfer, bis Ragnarök die Welt neu beginnen lässt.
 
-> Stand: **Grundgerüst**. Die Spiellogik ist vollständig und getestet. Die Grafik besteht noch aus Platzhaltern (Grundformen). Story, Herkünfte, Quests und Kämpfe sind im Designdokument geplant, aber noch nicht eingebaut.
+> Stand: **erstes spielbares Stück**. Spielbar ist die Herkunft Fischer/in: Njörd treibt in deinem Netz und gibt dir Aufgaben, und nach vier Kapiteln mit Entscheidungen wirst du Jarl. Bis dahin baut der alte Jarl das Dorf selbst.
+> Die Grafik besteht noch aus Platzhaltern. Die anderen Herkünfte, Raubzüge, Kämpfe und die Seekarte folgen.
+> Die Geschichte steht in `data/saga/<herkunft>.json` und lässt sich ohne Code bearbeiten. Die Namen Hrafn, Ulfr und Nebelholm sind Platzhalter.
 
 ## Starten
 

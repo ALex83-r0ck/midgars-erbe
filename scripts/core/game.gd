@@ -10,6 +10,7 @@ const SAVE_PATH := "user://spielstand.json"
 const MAX_OFFLINE := 12.0 * 3600.0
 
 var st: GameState
+var last_outcome := ""   ## Ausgang der letzten Saga-Entscheidung
 var _acc := 0.0
 var _save_acc := 0.0
 
@@ -67,6 +68,9 @@ func _catch_up(seconds: float) -> void:
 
 
 func _flush() -> void:
+	if st.world_dirty:
+		st.world_dirty = false
+		world_changed.emit()
 	if st.revealed.size() > 0:
 		tiles_revealed.emit(st.revealed.duplicate())
 		st.revealed.clear()
@@ -85,6 +89,13 @@ func act(action: String, a: Variant = null, b: Variant = null) -> bool:
 		"demolish": ok = Economy.demolish(st, a)
 		"scout": ok = Economy.send_scout(st, a)
 		"offer": ok = Economy.offer(st, a)
+		"begin":
+			Saga.begin(st, a, b)
+			ok = true
+		"quest_start": ok = Saga.start(st)
+		"quest_choose":
+			last_outcome = Saga.choose(st, a)
+			ok = last_outcome != ""
 		"ragnarok":
 			var ns := Economy.ragnarok(st, randi())
 			if ns:

@@ -24,6 +24,13 @@ var t: float = 0.0             ## Echtzeit des letzten Speicherns (Unix)
 var saga: Array[String] = []
 var origin: String = ""
 var lite: bool = false
+var female: bool = false
+var rank: int = 0             ## Stufe auf dem Weg zum Jarl
+var quest: int = 0            ## Nummer der aktuellen Aufgabe
+var quest_end: float = -1.0   ## Spielzeit, zu der die laufende Aufgabe fertig ist, -1 = nicht begonnen
+var favor: Dictionary = {}    ## Gunst je Gott (kann negativ werden: Zorn)
+var flags: Array[String] = [] ## getroffene Entscheidungen, die die Geschichte sich merkt
+var npc_t: float = 0.0
 
 # Abgeleitet: wird beim Laden neu berechnet, nicht gespeichert.
 var terrain: Array[String] = []
@@ -33,6 +40,7 @@ var slots: Array[int] = []
 var routes_dirty: bool = true
 var events: Array[String] = []
 var revealed: Array[int] = []
+var world_dirty: bool = false   ## Gebäude haben sich ohne Spieleraktion geändert
 
 
 static func fresh(seed_value: int, cycle_value: int, einherjar_value: int) -> GameState:
@@ -69,6 +77,8 @@ func to_dict() -> Dictionary:
 		"res": res, "pop": pop, "b": b, "lv": lv, "seen": seen, "wear": wear,
 		"looted": looted, "scouts": scouts, "n_scout": n_scout, "gods": gods,
 		"cf": cf, "clock": clock, "t": t, "saga": saga, "origin": origin, "lite": lite,
+		"female": female, "rank": rank, "quest": quest, "quest_end": quest_end,
+		"favor": favor, "flags": flags, "npc_t": npc_t,
 	}
 
 
@@ -103,5 +113,13 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.saga.assign((d.get("saga", []) as Array).map(func(v): return str(v)))
 	s.origin = str(d.get("origin", ""))
 	s.lite = bool(d.get("lite", false))
+	s.female = bool(d.get("female", false))
+	s.rank = int(d.get("rank", 0))
+	s.quest = int(d.get("quest", 0))
+	s.quest_end = float(d.get("quest_end", -1.0))
+	for g in (d.get("favor", {}) as Dictionary):
+		s.favor[g] = float(d.favor[g])
+	s.flags.assign((d.get("flags", []) as Array).map(func(v): return str(v)))
+	s.npc_t = float(d.get("npc_t", 0.0))
 	s.attach_world()
 	return s

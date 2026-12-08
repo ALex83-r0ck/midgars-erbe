@@ -33,6 +33,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--screenshot="):
 			_shot_path = a.trim_prefix("--screenshot=")
+		elif a.begins_with("--demo="):
+			_demo(a.trim_prefix("--demo="))
 
 
 var _last_seed := 0
@@ -137,6 +139,30 @@ func _on_mode(mode: String) -> void:
 				l.outline_size = 10
 				l.position = p + Vector3(0, 0.45, 0)
 				_hints.add_child(l)
+
+
+## Nur für Screenshots und Tests: springt an eine bestimmte Stelle der Saga.
+func _demo(step: String) -> void:
+	var st := Game.st
+	if step == "origin":
+		return
+	if hud._origin_panel:
+		hud._begin("fisher")
+	else:
+		Game.act("begin", "fisher", false)
+	if step == "jarl":
+		for k in 4:
+			for r in Economy.RES:
+				st.res[r] = maxf(st.res[r], 200.0)
+			Saga.start(st)
+			Economy.simulate(st, 100.0)
+			Game.act("quest_choose", 1)
+		hud._saga_panel.visible = false
+	if step == "choice":
+		Saga.start(st)
+		Economy.simulate(st, 31.0)
+		hud._saga_panel.visible = true
+		hud._fill_saga()
 
 
 func _process(delta: float) -> void:

@@ -25,6 +25,9 @@ func _init() -> void:
 	test_scouts()
 	test_save_roundtrip()
 	test_ragnarok()
+	test_saga()
+	test_npc_jarl()
+	test_choice_needs_favor()
 	print("Tests: %d bestanden, %d fehlgeschlagen" % [passed, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -144,3 +147,75 @@ func test_ragnarok() -> void:
 	var ns := Economy.ragnarok(st, 2)
 	check(ns != null and ns.cycle == 2, "Ragnarök startet Weltalter 2")
 	check(ns.einherjar == 5, "1000 Glaube ergeben 5 Einherjar")
+
+
+func test_saga() -> void:
+	var st := Economy.new_world(31337)
+	Saga.begin(st, "fisher", false)
+	check(not Saga.is_jarl(st), "Fischer ist am Anfang kein Jarl")
+	check(Saga.rank_name(st) == "Fischer", "Rang heißt Fischer")
+	var free := st.b.find("")
+	check(not Economy.place(st, free, "hut"), "Vor dem Jarl-Titel baut die Figur nicht selbst")
+	check(Saga.status(st) == "open", "Erste Aufgabe ist offen")
+	check(Saga.start(st), "Erste Aufgabe beginnt")
+	check(Saga.choose(st, 0) == "", "Entscheidung erst nach Ablauf der Zeit")
+	Economy.simulate(st, 31.0)
+	check(Saga.status(st) == "done", "Aufgabe ist nach 30 s fertig")
+	check(Saga.choose(st, 0) != "", "Entscheidung wird angenommen")
+	check(st.favor.njord == 10.0, "Njörds Gunst steigt")
+	# Die übrigen Aufgaben durchspielen, Vorräte auffüllen, damit nichts blockiert
+	var guard := 0
+	while not Saga.is_jarl(st) and guard < 10:
+		guard += 1
+		for r in Economy.RES:
+			st.res[r] = 500.0
+		check(Saga.start(st), "Aufgabe %d beginnt" % st.quest)
+		Economy.simulate(st, 100.0)
+		var idx := 2 if st.quest == 2 else 0     # Njörds ruhige See braucht Gunst 8: vorhanden
+		check(Saga.choose(st, idx) != "", "Entscheidung in Aufgabe %d" % st.quest)
+	check(Saga.is_jarl(st) and Saga.rank_name(st) == "Jarl", "Nach vier Aufgaben ist man Jarl")
+	check(Saga.status(st) == "none", "Keine Aufgabe mehr offen")
+	check(Economy.place(st, Economy.best_tile(st, "hut"), "hut"), "Als Jarl baut man selbst")
+	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(st.to_dict())))
+	check(back.rank == st.rank and back.origin == "fisher" and back.flags == st.flags, "Saga-Fortschritt wird gespeichert")
+	var ns := Economy.ragnarok(back, 5) if back.cf >= Economy.RAGNAROK else null
+	if ns == null:
+		back.cf = 500.0
+		ns = Economy.ragnarok(back, 5)
+	check(ns.origin == "fisher" and Saga.is_jarl(ns), "Nach Ragnarök bleibt man Jarl")
+
+
+func test_npc_jarl() -> void:
+	var st := Economy.new_world(2024)
+	Saga.begin(st, "fisher", true)
+	check(Saga.rank_name(st) == "Fischerin", "Weibliche Rangnamen")
+	var before := st.b.filter(func(t): return t != "").size()
+	st.res.holz = 300.0
+	st.res.nahrung = 300.0
+	Economy.simulate(st, 26.0 * 4)
+	var after := st.b.filter(func(t): return t != "").size()
+	check(after > before, "Der alte Jarl baut von selbst (%d -> %d)" % [before, after])
+	for r in Economy.RES:
+		st.res[r] = 2000.0
+	Economy.simulate(st, 25.0 * 16)
+	var huts := Economy.count(st, "hut")
+	var total := st.b.filter(func(t): return t != "").size()
+	check(huts * 2 <= total, "Der alte Jarl baut nicht nur Hütten (%d von %d)" % [huts, total])
+	check(Economy.count(st, "quarry") >= 1, "Der alte Jarl baut einen Steinbruch")
+	var c := Economy.calc(st)
+	check(st.pop - c.need < 6.0, "Kaum Leute ohne Arbeit (%.1f)" % (st.pop - c.need))
+	var st2 := Economy.new_world(2024)
+	st2.res.holz = 300.0
+	Economy.simulate(st2, 26.0 * 4)
+	check(st2.b.filter(func(t): return t != "").size() == before, "Ohne Herkunft baut niemand automatisch")
+
+
+func test_choice_needs_favor() -> void:
+	var st := Economy.new_world(77)
+	Saga.begin(st, "fisher", false)
+	st.quest = 2
+	st.res.holz = 100.0
+	check(Saga.start(st), "Heringszug beginnt")
+	Economy.simulate(st, 91.0)
+	check(Saga.choose(st, 2) == "", "Ohne Gunst hilft Njörd nicht")
+	check(Saga.choose(st, 1) != "", "Abwarten geht immer")

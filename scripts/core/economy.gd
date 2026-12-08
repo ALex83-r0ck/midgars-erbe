@@ -114,7 +114,8 @@ static func base_yield(st: GameState, i: int, t: String) -> Dictionary:
 		"farm":
 			return {"nahrung": 0.6 * (1.0 + 0.2 * n.filter(func(j): return st.b[j] == "farm").size())}
 		"fish":
-			return {"nahrung": 0.4 * next_to(st, i, "water") * (1.0 + 0.25 * st.gods.njord)}
+			var jarl_bonus := 1.25 if st.origin == "fisher" and Saga.is_jarl(st) else 1.0
+			return {"nahrung": 0.4 * next_to(st, i, "water") * (1.0 + 0.25 * st.gods.njord) * jarl_bonus}
 		"wood":
 			return {"holz": 0.25 * next_to(st, i, "forest")}
 		"quarry":
@@ -252,6 +253,7 @@ static func tick(st: GameState, dt: float) -> void:
 		for k in range(1, p.size() - 1):
 			if st.b[p[k]] == "":
 				st.wear[p[k]] = minf(100.0, st.wear[p[k]] + w)
+	Saga.tick(st, dt)
 	for k in range(st.scouts.size() - 1, -1, -1):
 		var s: Dictionary = st.scouts[k]
 		if st.clock >= s.at:
@@ -304,15 +306,22 @@ static func reveal(st: GameState, c: int, rad: int) -> void:
 
 # ---------- Aktionen ----------
 
-static func auto_place(st: GameState, t: String) -> void:
+## Das Feld, auf dem ein Gebäude vom Typ t am meisten bringt, -1 wenn keins passt.
+## Bei Hütten zählt die Nähe zum Langhaus, weil sie selbst nichts erzeugen.
+static func best_tile(st: GameState, t: String) -> int:
 	var best := -1
-	var bv := 0.0
+	var bv := -INF
 	for i in st.b.size():
 		if valid(st, i, t):
-			var v := delta(st, i, t)
+			var v := delta(st, i, t) - 0.01 * Grid.cheb(i, Grid.CENTER)
 			if v > bv:
 				bv = v
 				best = i
+	return best
+
+
+static func auto_place(st: GameState, t: String) -> void:
+	var best := best_tile(st, t)
 	if best >= 0:
 		st.b[best] = t
 		st.lv[best] = 1
@@ -325,9 +334,10 @@ static func new_world(seed_value: int, cycle_value := 1, einherjar_value := 0) -
 	return st
 
 
-static func place(st: GameState, i: int, t: String) -> bool:
+## by_npc: der alte Jarl baut. Die Spielfigur darf erst als Jarl selbst bauen.
+static func place(st: GameState, i: int, t: String, by_npc := false) -> bool:
 	var c := cost(st, t)
-	if not valid(st, i, t) or not afford(st, c):
+	if not (by_npc or Saga.is_jarl(st)) or not valid(st, i, t) or not afford(st, c):
 		return false
 	pay(st, c)
 	st.b[i] = t
@@ -339,6 +349,8 @@ static func place(st: GameState, i: int, t: String) -> bool:
 
 
 static func upgrade(st: GameState, i: int) -> bool:
+	if not Saga.is_jarl(st):
+		return false
 	if st.b[i] == "" or level(st, i) >= MAX_LEVEL:
 		return false
 	var c := upgrade_cost(st, i)
@@ -352,6 +364,8 @@ static func upgrade(st: GameState, i: int) -> bool:
 
 
 static func demolish(st: GameState, i: int) -> bool:
+	if not Saga.is_jarl(st):
+		return false
 	var t := st.b[i]
 	if t == "" or t == "long":
 		return false
@@ -395,5 +409,7 @@ static func ragnarok(st: GameState, new_seed: int) -> GameState:
 	var gain := einherjar_gain(st)
 	var ns := new_world(new_seed, st.cycle + 1, st.einherjar + gain)
 	ns.lite = st.lite
+	for k in ["origin", "female", "rank", "quest", "quest_end", "favor", "flags"]:
+		ns.set(k, st.get(k))
 	log_msg(ns, "Ragnarök! Die Welt verbrennt und steigt neu aus dem Meer. %d Einherjar kehren zurück." % gain)
 	return ns
